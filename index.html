@@ -1,0 +1,1059 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Snowflake Editor</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f6f7f9;
+      --panel: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --line: #d8dee8;
+      --accent: #2563eb;
+      --accent-strong: #1d4ed8;
+      --danger: #b91c1c;
+      --soft: #fbfcfe;
+      --shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 16.5px;
+      line-height: 1.45;
+    }
+
+    main {
+      width: min(1060px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 28px 0 36px;
+    }
+
+    header {
+      margin-bottom: 18px;
+    }
+
+    h1,
+    h2 {
+      margin: 0;
+      line-height: 1.15;
+      letter-spacing: 0;
+    }
+
+    h1 {
+      font-size: clamp(1.7rem, 2.4vw, 2.3rem);
+      font-weight: 750;
+    }
+
+    h2 {
+      font-size: 1.05rem;
+      font-weight: 720;
+    }
+
+    p {
+      margin: 6px 0 0;
+      color: var(--muted);
+    }
+
+    .layout {
+      display: grid;
+      gap: 16px;
+    }
+
+    section {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      padding: 18px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(120px, 1fr));
+      gap: 12px;
+    }
+
+    .two {
+      grid-template-columns: repeat(2, minmax(160px, 1fr));
+    }
+
+    .editor-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .editor-group {
+      display: grid;
+      grid-column: 1 / -1;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      padding-top: 16px;
+      border-top: 1px solid #edf1f6;
+    }
+
+    .editor-group:first-child {
+      padding-top: 0;
+      border-top: 0;
+    }
+
+    .wide {
+      grid-column: 1 / -1;
+    }
+
+    .field {
+      display: grid;
+      align-content: start;
+      gap: 6px;
+    }
+
+    .field-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 30px;
+    }
+
+    .field-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    label,
+    .field-title {
+      color: #334155;
+      font-size: 0.86rem;
+      font-weight: 650;
+    }
+
+    label {
+      display: grid;
+      align-content: start;
+      gap: 6px;
+    }
+
+    input:not([type="checkbox"]),
+    textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: #fff;
+      color: var(--text);
+      font: inherit;
+      font-size: 0.98rem;
+      min-height: 42px;
+      padding: 10px 11px;
+      outline: none;
+      transition: border-color 120ms ease, box-shadow 120ms ease;
+    }
+
+    input:focus,
+    textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16);
+    }
+
+    input.sync-flash,
+    textarea.sync-flash {
+      animation: syncGlow 760ms ease-out;
+    }
+
+    @keyframes syncGlow {
+      0% {
+        border-color: #22c55e;
+        box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.22);
+      }
+      100% {
+        border-color: var(--line);
+        box-shadow: none;
+      }
+    }
+
+    textarea {
+      min-height: 58px;
+      resize: vertical;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.93rem;
+    }
+
+    .binary-input {
+      min-height: 66px;
+    }
+
+    #positivePartInput,
+    #timestampPartInput,
+    #machinePartInput,
+    #sequencePartInput,
+    #bitsInput,
+    #snowflakeInput {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    button {
+      border: 1px solid transparent;
+      border-radius: 6px;
+      background: var(--accent);
+      color: #fff;
+      font: inherit;
+      font-weight: 700;
+      padding: 9px 12px;
+      cursor: pointer;
+      transition: background 120ms ease, border-color 120ms ease, color 120ms ease, box-shadow 120ms ease;
+      white-space: nowrap;
+    }
+
+    button:hover {
+      background: var(--accent-strong);
+    }
+
+    button.secondary {
+      background: #fff;
+      color: var(--text);
+      border-color: var(--line);
+    }
+
+    button.secondary:hover {
+      background: #f8fafc;
+      border-color: #b9c3d1;
+    }
+
+    .copy-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      padding: 0;
+      background: #fff;
+      color: var(--muted);
+      border-color: var(--line);
+    }
+
+    .copy-button:hover {
+      background: #f8fafc;
+      color: var(--accent);
+      border-color: #b9c3d1;
+    }
+
+    .copy-button svg {
+      width: 16px;
+      height: 16px;
+      stroke: currentColor;
+      stroke-width: 2;
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .mini-button {
+      min-height: 30px;
+      padding: 4px 9px;
+      background: #fff;
+      color: var(--text);
+      border-color: var(--line);
+      font-size: 0.86rem;
+    }
+
+    .mini-button:hover {
+      background: #f8fafc;
+      color: var(--accent);
+      border-color: #b9c3d1;
+    }
+
+    .toggle-field {
+      display: grid;
+      align-content: start;
+      gap: 6px;
+      color: #334155;
+      font-size: 0.83rem;
+      font-weight: 650;
+      position: relative;
+    }
+
+    .toggle-field input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .toggle-box {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      min-height: 42px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: #fff;
+      color: var(--text);
+      font-size: 0.98rem;
+      font-weight: 750;
+      cursor: pointer;
+      transition: background 120ms ease, border-color 120ms ease, color 120ms ease, box-shadow 120ms ease;
+    }
+
+    .toggle-field > span:first-child {
+      display: block;
+    }
+
+    .toggle-box::before {
+      content: "signed";
+    }
+
+    .toggle-field input:checked + .toggle-box {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .toggle-field input:checked + .toggle-box::before {
+      content: "unsigned";
+    }
+
+    .toggle-field input:focus + .toggle-box {
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16);
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(160px, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .info-item {
+      border: 1px solid #edf1f6;
+      border-radius: 6px;
+      padding: 10px;
+      background: var(--soft);
+    }
+
+    .info-label {
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-weight: 750;
+      text-transform: uppercase;
+    }
+
+    .info-value {
+      margin-top: 5px;
+      overflow-wrap: anywhere;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.89rem;
+    }
+
+    .total-status {
+      font-weight: 800;
+      margin-left: 4px;
+    }
+
+    .total-status.ok {
+      color: #15803d;
+    }
+
+    .total-status.bad {
+      color: var(--danger);
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 0.87rem;
+      font-weight: 500;
+    }
+
+    .error {
+      min-height: 24px;
+      margin-top: 12px;
+      color: var(--danger);
+      font-size: 0.93rem;
+      font-weight: 650;
+    }
+
+    .toast {
+      position: fixed;
+      z-index: 10;
+      padding: 6px 9px;
+      border-radius: 6px;
+      background: #0f172a;
+      color: #fff;
+      font-size: 0.85rem;
+      font-weight: 700;
+      box-shadow: 0 8px 22px rgba(15, 23, 42, 0.18);
+      pointer-events: none;
+      opacity: 0;
+      transform: translate(-50%, -8px);
+      transition: opacity 140ms ease, transform 140ms ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, -14px);
+    }
+
+    @media (max-width: 820px) {
+      .section-head,
+      .grid,
+      .two,
+      .editor-grid,
+      .editor-group,
+      .info-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+      }
+
+      .wide {
+        grid-column: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Snowflake Editor</h1>
+      <p>Edit any field and the rest updates from the configured snowflake layout.</p>
+    </header>
+
+    <div class="layout">
+      <section>
+        <div class="section-head">
+          <div>
+            <h2>Config</h2>
+            <p>Total bits: <strong id="totalBits">64</strong><span id="totalBitsStatus" class="total-status ok" aria-label="64-bit status">✓</span>. Timestamp values are stored as UTC milliseconds after the epoch.</p>
+          </div>
+          <button class="secondary" id="resetConfig" type="button">Reset</button>
+        </div>
+
+        <div class="grid">
+          <label class="toggle-field">
+            <span>Positive mode</span>
+            <input id="forcePositive" type="checkbox" checked>
+            <span class="toggle-box"></span>
+          </label>
+          <label>
+            Timestamp bits
+            <input id="timestampBits" type="number" min="1" max="63" value="41">
+          </label>
+          <label>
+            Machine ID bits
+            <input id="machineBits" type="number" min="0" max="32" value="10">
+          </label>
+          <label>
+            Sequence bits
+            <input id="sequenceBits" type="number" min="0" max="32" value="12">
+          </label>
+        </div>
+
+        <div class="grid two" style="margin-top:12px">
+          <div class="field">
+            <div class="field-head">
+              <label for="epochMs">Epoch offset, ms</label>
+              <button class="copy-button" type="button" data-copy-for="epochMs" aria-label="Copy epoch milliseconds" title="Copy">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+              </button>
+            </div>
+            <input id="epochMs" type="text" inputmode="numeric" value="0">
+          </div>
+          <div class="field">
+            <div class="field-head">
+              <label for="epochDate">Epoch UTC date</label>
+              <button class="copy-button" type="button" data-copy-for="epochDate" data-copy-kind="utc-date" aria-label="Copy epoch UTC date" title="Copy">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+              </button>
+            </div>
+            <input id="epochDate" type="datetime-local" step="0.001" lang="en-GB">
+          </div>
+        </div>
+
+        <div class="info-grid">
+          <div class="info-item">
+            <div class="info-label">Maximum date</div>
+            <div id="maxDateInfo" class="info-value">-</div>
+          </div>
+          <div class="info-item">
+            <div class="info-label">Machine IDs</div>
+            <div id="machineInfo" class="info-value">-</div>
+          </div>
+          <div class="info-item">
+            <div class="info-label">Sequence IDs</div>
+            <div id="sequenceInfo" class="info-value">-</div>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <div class="section-head">
+          <div>
+            <h2>Editor</h2>
+          </div>
+        </div>
+
+        <div class="editor-grid">
+          <div class="editor-group">
+            <div class="field wide">
+              <div class="field-head">
+                <label for="snowflakeInput">Snowflake BigInt</label>
+                <button class="copy-button" type="button" data-copy-for="snowflakeInput" aria-label="Copy BigInt" title="Copy">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                </button>
+              </div>
+              <textarea id="snowflakeInput" spellcheck="false" placeholder="Example: 1996914741146320896"></textarea>
+            </div>
+          </div>
+
+          <div class="editor-group">
+            <div class="field">
+              <div class="field-head">
+                <label for="timestampInput">Timestamp ms</label>
+                <button class="copy-button" type="button" data-copy-for="timestampInput" aria-label="Copy timestamp milliseconds" title="Copy">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                </button>
+              </div>
+              <input id="timestampInput" type="text" inputmode="numeric">
+            </div>
+
+            <div class="field">
+              <div class="field-head">
+                <label for="dateInput">Timestamp UTC date</label>
+                <div class="field-actions">
+                  <button class="mini-button" id="setNowButton" type="button">Now</button>
+                  <button class="copy-button" type="button" data-copy-for="dateInput" data-copy-kind="utc-date" aria-label="Copy timestamp UTC date" title="Copy">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                  </button>
+                </div>
+              </div>
+              <input id="dateInput" type="datetime-local" step="0.001" lang="en-GB">
+            </div>
+
+            <div class="field">
+              <div class="field-head">
+                <label for="machineInput">Machine ID</label>
+                <button class="copy-button" type="button" data-copy-for="machineInput" aria-label="Copy machine ID" title="Copy">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                </button>
+              </div>
+              <input id="machineInput" type="text" inputmode="numeric" value="0">
+            </div>
+
+            <div class="field">
+              <div class="field-head">
+                <label for="sequenceInput">Sequence</label>
+                <button class="copy-button" type="button" data-copy-for="sequenceInput" aria-label="Copy sequence" title="Copy">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                </button>
+              </div>
+              <input id="sequenceInput" type="text" inputmode="numeric" value="0">
+            </div>
+          </div>
+
+          <div class="editor-group">
+            <div class="field wide">
+              <div class="field-head">
+                <label for="bitsInput">Bit array</label>
+                <button class="copy-button" type="button" data-copy-for="bitsInput" aria-label="Copy bit array" title="Copy">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                </button>
+              </div>
+              <textarea id="bitsInput" class="binary-input" spellcheck="false" placeholder="Continuous binary string"></textarea>
+            </div>
+          </div>
+
+          <div class="editor-group">
+            <div class="field">
+              <div class="field-head">
+                <label for="positivePartInput">Positive bits</label>
+                <button class="copy-button" type="button" data-copy-for="positivePartInput" aria-label="Copy positive bits" title="Copy">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                </button>
+              </div>
+              <input id="positivePartInput" type="text" inputmode="numeric" spellcheck="false">
+            </div>
+
+            <div class="field">
+              <div class="field-head">
+                <label for="timestampPartInput">Timestamp bits</label>
+                <button class="copy-button" type="button" data-copy-for="timestampPartInput" aria-label="Copy timestamp bits" title="Copy">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                </button>
+              </div>
+              <input id="timestampPartInput" type="text" inputmode="numeric" spellcheck="false">
+            </div>
+
+            <div class="field">
+              <div class="field-head">
+                <label for="machinePartInput">Machine bits</label>
+                <button class="copy-button" type="button" data-copy-for="machinePartInput" aria-label="Copy machine bits" title="Copy">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                </button>
+              </div>
+              <input id="machinePartInput" type="text" inputmode="numeric" spellcheck="false">
+            </div>
+
+            <div class="field">
+              <div class="field-head">
+                <label for="sequencePartInput">Sequence bits</label>
+                <button class="copy-button" type="button" data-copy-for="sequencePartInput" aria-label="Copy sequence bits" title="Copy">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                </button>
+              </div>
+              <input id="sequencePartInput" type="text" inputmode="numeric" spellcheck="false">
+            </div>
+          </div>
+        </div>
+
+        <div id="error" class="error" role="status"></div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const els = {
+      forcePositive: document.getElementById("forcePositive"),
+      timestampBits: document.getElementById("timestampBits"),
+      machineBits: document.getElementById("machineBits"),
+      sequenceBits: document.getElementById("sequenceBits"),
+      epochMs: document.getElementById("epochMs"),
+      epochDate: document.getElementById("epochDate"),
+      totalBits: document.getElementById("totalBits"),
+      totalBitsStatus: document.getElementById("totalBitsStatus"),
+      maxDateInfo: document.getElementById("maxDateInfo"),
+      machineInfo: document.getElementById("machineInfo"),
+      sequenceInfo: document.getElementById("sequenceInfo"),
+      resetConfig: document.getElementById("resetConfig"),
+      snowflakeInput: document.getElementById("snowflakeInput"),
+      timestampInput: document.getElementById("timestampInput"),
+      dateInput: document.getElementById("dateInput"),
+      setNowButton: document.getElementById("setNowButton"),
+      machineInput: document.getElementById("machineInput"),
+      sequenceInput: document.getElementById("sequenceInput"),
+      bitsInput: document.getElementById("bitsInput"),
+      positivePartInput: document.getElementById("positivePartInput"),
+      timestampPartInput: document.getElementById("timestampPartInput"),
+      machinePartInput: document.getElementById("machinePartInput"),
+      sequencePartInput: document.getElementById("sequencePartInput"),
+      error: document.getElementById("error")
+    };
+
+    const defaults = {
+      forcePositive: true,
+      timestampBits: "41",
+      machineBits: "10",
+      sequenceBits: "12",
+      epochMs: "0"
+    };
+
+    let lastSource = "fields";
+
+    function parseBigIntInput(value, name) {
+      const trimmed = String(value).trim().replace(/_/g, "");
+      if (!trimmed) throw new Error(name + " is required.");
+      if (!/^\d+$/.test(trimmed)) throw new Error(name + " must be a non-negative integer.");
+      return BigInt(trimmed);
+    }
+
+    function parseBinaryInput(value, total) {
+      const bits = String(value).replace(/[\s_]/g, "");
+      if (!bits) throw new Error("Bit array is required.");
+      if (!/^[01]+$/.test(bits)) throw new Error("Bit array can only contain 0 and 1.");
+      if (bits.length !== total) {
+        throw new Error("Bit array must contain exactly " + total + " bits. It currently has " + bits.length + ".");
+      }
+      return bits;
+    }
+
+    function parsePartBits(value, size, name) {
+      const bits = String(value).replace(/[\s_]/g, "");
+      if (size === 0) {
+        if (bits) throw new Error(name + " must be empty because its bit size is 0.");
+        return "";
+      }
+      if (!bits) throw new Error(name + " is required.");
+      if (!/^[01]+$/.test(bits)) throw new Error(name + " can only contain 0 and 1.");
+      if (bits.length !== size) {
+        throw new Error(name + " must contain exactly " + size + " bits. It currently has " + bits.length + ".");
+      }
+      return bits;
+    }
+
+    function parseBitCount(input, name) {
+      const value = Number(input.value);
+      if (!Number.isInteger(value) || value < Number(input.min || 0) || value > Number(input.max || 63)) {
+        throw new Error(name + " must be an integer from " + input.min + " to " + input.max + ".");
+      }
+      return value;
+    }
+
+    function getConfig() {
+      const positive = els.forcePositive.checked ? 1 : 0;
+      const timestamp = parseBitCount(els.timestampBits, "Timestamp bits");
+      const machine = parseBitCount(els.machineBits, "Machine ID bits");
+      const sequence = parseBitCount(els.sequenceBits, "Sequence bits");
+      const epoch = parseBigIntInput(els.epochMs.value, "Epoch offset");
+      const total = positive + timestamp + machine + sequence;
+      if (total < 1 || total > 127) throw new Error("Total bit size must be from 1 to 127.");
+      return { positive, timestamp, machine, sequence, epoch, total };
+    }
+
+    function mask(bits) {
+      return bits === 0 ? 0n : (1n << BigInt(bits)) - 1n;
+    }
+
+    function assertFits(value, bits, name) {
+      const max = mask(bits);
+      if (value < 0n || value > max) {
+        throw new Error(name + " must be between 0 and " + max.toString() + " for " + bits + " bits.");
+      }
+    }
+
+    function assertTimestampFits(timestampRaw, config) {
+      const maxOffset = mask(config.timestamp);
+      const maxTimestamp = config.epoch + maxOffset;
+      if (timestampRaw < 0n || timestampRaw > maxOffset) {
+        throw new Error(
+          "Timestamp ms must be between " + config.epoch.toString() +
+          " and " + maxTimestamp.toString() +
+          " for " + config.timestamp + " bits."
+        );
+      }
+    }
+
+    function assertPositiveBit(positive, config) {
+      if (config.positive === 1 && positive !== 0n) {
+        throw new Error("Unsigned mode is enabled, so the leading bit must be 0.");
+      }
+    }
+
+    function toFixedBits(value, width) {
+      const raw = value.toString(2);
+      if (raw.length > width) throw new Error("Value needs " + raw.length + " bits, but config only has " + width + ".");
+      return raw.padStart(width, "0");
+    }
+
+    function splitBits(bits, config) {
+      let at = 0;
+      const positive = bits.slice(at, at + config.positive);
+      at += config.positive;
+      const timestamp = bits.slice(at, at + config.timestamp);
+      at += config.timestamp;
+      const machine = bits.slice(at, at + config.machine);
+      at += config.machine;
+      const sequence = bits.slice(at, at + config.sequence);
+      return { positive, timestamp, machine, sequence };
+    }
+
+    function bitsToBigInt(bits) {
+      return bits ? BigInt("0b" + bits) : 0n;
+    }
+
+    function isoFromMs(msBigInt) {
+      const msNumber = Number(msBigInt);
+      if (!Number.isSafeInteger(msNumber)) return "outside JavaScript Date safe range";
+      const date = new Date(msNumber);
+      if (Number.isNaN(date.getTime())) return "invalid date";
+      return date.toISOString();
+    }
+
+    function utcInputFromMs(msBigInt) {
+      const iso = isoFromMs(msBigInt);
+      return iso.endsWith("Z") ? iso.slice(0, -1) : "";
+    }
+
+    function parseUtcDateMs(value) {
+      const trimmed = String(value).trim();
+      if (!trimmed) throw new Error("Timestamp UTC date is required.");
+      const normalized = trimmed.endsWith("Z") || /[+-]\d\d:\d\d$/.test(trimmed) ? trimmed : trimmed + "Z";
+      const ms = Date.parse(normalized);
+      if (Number.isNaN(ms)) throw new Error("UTC date must be a valid ISO date.");
+      return BigInt(ms);
+    }
+
+    function formatIdCapacity(bits) {
+      const max = mask(bits);
+      const count = max + 1n;
+      return count.toString() + " values (0-" + max.toString() + ")";
+    }
+
+    function recordFromFields(config) {
+      const timestampMs = parseBigIntInput(els.timestampInput.value, "Timestamp ms");
+      return recordFromFieldValues(config, timestampMs);
+    }
+
+    function recordFromDate(config) {
+      return recordFromFieldValues(config, parseUtcDateMs(els.dateInput.value));
+    }
+
+    function recordFromFieldValues(config, timestampMs) {
+      const timestampRaw = timestampMs - config.epoch;
+      const machine = parseBigIntInput(els.machineInput.value || "0", "Machine ID");
+      const sequence = parseBigIntInput(els.sequenceInput.value || "0", "Sequence");
+      const positive = 0n;
+
+      assertPositiveBit(positive, config);
+      assertTimestampFits(timestampRaw, config);
+      assertFits(machine, config.machine, "Machine ID");
+      assertFits(sequence, config.sequence, "Sequence");
+
+      let value = positive;
+      value = (value << BigInt(config.timestamp)) | timestampRaw;
+      value = (value << BigInt(config.machine)) | machine;
+      value = (value << BigInt(config.sequence)) | sequence;
+
+      return { positive, timestampMs, machine, sequence, bits: toFixedBits(value, config.total), value };
+    }
+
+    function recordFromBigInt(config) {
+      const value = parseBigIntInput(els.snowflakeInput.value, "Snowflake BigInt");
+      const bits = toFixedBits(value, config.total);
+      return recordFromBits(config, bits);
+    }
+
+    function recordFromBits(config, bits) {
+      const parts = splitBits(bits, config);
+      const positive = bitsToBigInt(parts.positive);
+      const timestampRaw = bitsToBigInt(parts.timestamp);
+      const timestampMs = timestampRaw + config.epoch;
+      const machine = bitsToBigInt(parts.machine);
+      const sequence = bitsToBigInt(parts.sequence);
+      const value = bitsToBigInt(bits);
+
+      assertPositiveBit(positive, config);
+      return { positive, timestampMs, machine, sequence, bits, value };
+    }
+
+    function recordFromPartBits(config) {
+      const positive = parsePartBits(els.positivePartInput.value, config.positive, "Positive bits");
+      const timestamp = parsePartBits(els.timestampPartInput.value, config.timestamp, "Timestamp bits");
+      const machine = parsePartBits(els.machinePartInput.value, config.machine, "Machine bits");
+      const sequence = parsePartBits(els.sequencePartInput.value, config.sequence, "Sequence bits");
+      return recordFromBits(config, positive + timestamp + machine + sequence);
+    }
+
+    function setFieldValue(input, value, shouldFlash) {
+      const next = String(value);
+      if (input.value === next) return;
+      input.value = next;
+      if (!shouldFlash) return;
+      input.classList.remove("sync-flash");
+      void input.offsetWidth;
+      input.classList.add("sync-flash");
+    }
+
+    function renderRecord(record, skip) {
+      const parts = splitBits(record.bits, getConfig());
+      setFieldValue(els.snowflakeInput, record.value.toString(), skip !== "bigint");
+      setFieldValue(els.timestampInput, record.timestampMs.toString(), skip !== "timestamp");
+      setFieldValue(els.dateInput, utcInputFromMs(record.timestampMs), skip !== "date");
+      setFieldValue(els.machineInput, record.machine.toString(), skip !== "machine");
+      setFieldValue(els.sequenceInput, record.sequence.toString(), skip !== "sequence");
+      setFieldValue(els.bitsInput, record.bits, skip !== "bits");
+      setFieldValue(els.positivePartInput, parts.positive, skip !== "positivePart");
+      setFieldValue(els.timestampPartInput, parts.timestamp, skip !== "timestampPart");
+      setFieldValue(els.machinePartInput, parts.machine, skip !== "machinePart");
+      setFieldValue(els.sequencePartInput, parts.sequence, skip !== "sequencePart");
+      els.error.textContent = "";
+    }
+
+    function refreshConfigInfo() {
+      try {
+        const config = getConfig();
+        els.totalBits.textContent = String(config.total);
+        els.totalBits.style.color = "";
+        els.totalBitsStatus.textContent = config.total === 64 ? "✓" : "✕";
+        els.totalBitsStatus.className = "total-status " + (config.total === 64 ? "ok" : "bad");
+        els.totalBitsStatus.setAttribute("aria-label", config.total === 64 ? "Total is 64 bits" : "Total is not 64 bits");
+        els.maxDateInfo.textContent = isoFromMs(config.epoch + mask(config.timestamp));
+        els.machineInfo.textContent = formatIdCapacity(config.machine);
+        els.sequenceInfo.textContent = formatIdCapacity(config.sequence);
+        return config;
+      } catch (error) {
+        els.totalBits.textContent = "invalid";
+        els.totalBits.style.color = "var(--danger)";
+        els.totalBitsStatus.textContent = "✕";
+        els.totalBitsStatus.className = "total-status bad";
+        els.totalBitsStatus.setAttribute("aria-label", "Total bit count is invalid");
+        els.maxDateInfo.textContent = "-";
+        els.machineInfo.textContent = "-";
+        els.sequenceInfo.textContent = "-";
+        throw error;
+      }
+    }
+
+    function syncFrom(source) {
+      try {
+        const config = refreshConfigInfo();
+        let record;
+        if (source === "bigint") {
+          record = recordFromBigInt(config);
+        } else if (source === "bits") {
+          record = recordFromBits(config, parseBinaryInput(els.bitsInput.value, config.total));
+        } else if (source.endsWith("Part")) {
+          record = recordFromPartBits(config);
+        } else if (source === "date") {
+          record = recordFromDate(config);
+        } else {
+          record = recordFromFields(config);
+        }
+        lastSource = source;
+        renderRecord(record, source);
+      } catch (error) {
+        els.error.textContent = error.message;
+      }
+    }
+
+    function syncFromDate() {
+      syncFrom("date");
+    }
+
+    function syncEpochFromDate() {
+      try {
+        els.epochMs.value = parseUtcDateMs(els.epochDate.value).toString();
+        syncFrom("fields");
+      } catch (error) {
+        els.error.textContent = error.message;
+      }
+    }
+
+    function syncEpochDateFromMs() {
+      try {
+        const epoch = parseBigIntInput(els.epochMs.value, "Epoch offset");
+        els.epochDate.value = utcInputFromMs(epoch);
+      } catch {
+        els.epochDate.value = "";
+      }
+    }
+
+    function resetConfig() {
+      els.forcePositive.checked = defaults.forcePositive;
+      els.timestampBits.value = defaults.timestampBits;
+      els.machineBits.value = defaults.machineBits;
+      els.sequenceBits.value = defaults.sequenceBits;
+      els.epochMs.value = defaults.epochMs;
+      syncEpochDateFromMs();
+      syncFrom("fields");
+    }
+
+    function setTimestampToNow() {
+      const now = BigInt(Date.now());
+      els.timestampInput.value = now.toString();
+      syncFrom("timestamp");
+    }
+
+    function initializeEditor() {
+      syncEpochDateFromMs();
+      if (els.snowflakeInput.value.trim()) {
+        syncFrom("bigint");
+        return;
+      }
+      if (els.bitsInput.value.trim()) {
+        syncFrom("bits");
+        return;
+      }
+      if (els.timestampInput.value.trim()) {
+        syncFrom("timestamp");
+        return;
+      }
+      if (els.dateInput.value.trim()) {
+        syncFrom("date");
+        return;
+      }
+      setTimestampToNow();
+    }
+
+    function writeClipboard(text) {
+      if (navigator.clipboard) return navigator.clipboard.writeText(text);
+      const textarea = document.createElement("textarea");
+      textarea.value = text;
+      textarea.style.position = "fixed";
+      textarea.style.left = "-9999px";
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        return document.execCommand("copy")
+          ? Promise.resolve()
+          : Promise.reject(new Error("Copy command failed."));
+      } finally {
+        document.body.removeChild(textarea);
+      }
+    }
+
+    function copyValue(button) {
+      const source = document.getElementById(button.dataset.copyFor);
+      let text = source.value.trim();
+      if (button.dataset.copyKind === "utc-date" && text && !text.endsWith("Z")) text += "Z";
+      if (!text) return;
+      writeClipboard(text).then(() => {
+        showToast(button, "Copied");
+      }).catch(() => {
+        els.error.textContent = "Copy failed.";
+      });
+    }
+
+    function showToast(anchor, message) {
+      const oldToast = document.querySelector(".toast");
+      if (oldToast) oldToast.remove();
+      const toast = document.createElement("div");
+      const rect = anchor.getBoundingClientRect();
+      toast.className = "toast";
+      toast.textContent = message;
+      toast.style.left = rect.left + rect.width / 2 + "px";
+      toast.style.top = rect.top + "px";
+      document.body.appendChild(toast);
+      requestAnimationFrame(() => toast.classList.add("show"));
+      setTimeout(() => {
+        toast.classList.remove("show");
+        setTimeout(() => toast.remove(), 160);
+      }, 850);
+    }
+
+    [els.forcePositive, els.timestampBits, els.machineBits, els.sequenceBits].forEach((input) => {
+      input.addEventListener("input", () => syncFrom("fields"));
+    });
+
+    els.epochMs.addEventListener("input", () => {
+      syncEpochDateFromMs();
+      syncFrom("fields");
+    });
+
+    els.epochDate.addEventListener("input", syncEpochFromDate);
+    els.snowflakeInput.addEventListener("input", () => syncFrom("bigint"));
+    els.timestampInput.addEventListener("input", () => syncFrom("timestamp"));
+    els.dateInput.addEventListener("input", syncFromDate);
+    els.setNowButton.addEventListener("click", setTimestampToNow);
+    els.machineInput.addEventListener("input", () => syncFrom("machine"));
+    els.sequenceInput.addEventListener("input", () => syncFrom("sequence"));
+    els.bitsInput.addEventListener("input", () => syncFrom("bits"));
+    els.positivePartInput.addEventListener("input", () => syncFrom("positivePart"));
+    els.timestampPartInput.addEventListener("input", () => syncFrom("timestampPart"));
+    els.machinePartInput.addEventListener("input", () => syncFrom("machinePart"));
+    els.sequencePartInput.addEventListener("input", () => syncFrom("sequencePart"));
+    els.resetConfig.addEventListener("click", resetConfig);
+
+    document.querySelectorAll("[data-copy-for]").forEach((button) => {
+      button.addEventListener("click", () => copyValue(button));
+    });
+
+    initializeEditor();
+  </script>
+</body>
+</html>
